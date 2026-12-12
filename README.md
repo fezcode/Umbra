@@ -38,7 +38,7 @@ It is one small executable with nothing to install and no runtime to download.
 - **Wake rules you choose.** Any key, one specific key, a key held down, a click, or a deliberate mouse
   movement that a bumped desk will not trigger.
 - **Per-monitor control.** Cover all monitors or only some, and give each one its own scene.
-- **One file.** A single executable for each platform, around 7 MB, with its font built in.
+- **One file.** A single executable for each platform, 7 to 12 MB, with its font built in.
 
 ## Install
 
