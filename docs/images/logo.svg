@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128" role="img" aria-label="Umbra logo: a crescent moon on a dark disc">
+  <defs>
+    <mask id="crescent">
+      <circle cx="17" cy="16" r="10" fill="#fff"/>
+      <circle cx="22" cy="12" r="9" fill="#000"/>
+    </mask>
+  </defs>
+  <circle cx="16" cy="16" r="15" fill="#14161c"/>
+  <circle cx="17" cy="16" r="10" fill="#96b9ff" mask="url(#crescent)"/>
+</svg>

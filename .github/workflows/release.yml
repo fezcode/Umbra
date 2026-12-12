@@ -1,0 +1,89 @@
+name: Release
+
+# Push a tag such as v0.2.0 to build one executable per platform and publish them as a release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build for ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            asset: Umbra-windows-x64.exe
+          - name: macOS
+            os: macos-latest
+            asset: Umbra-macos-universal
+          - name: Linux
+            os: ubuntu-22.04 # an older system library, so the executable also runs on older distributions
+            asset: Umbra-linux-x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.name == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test
+
+      - name: Build (Windows)
+        if: matrix.name == 'Windows'
+        shell: bash
+        run: |
+          cargo build --release
+          cp target/release/umbra.exe "${{ matrix.asset }}"
+
+      - name: Build (Linux)
+        if: matrix.name == 'Linux'
+        run: |
+          cargo build --release
+          cp target/release/umbra "${{ matrix.asset }}"
+
+      - name: Build (macOS, Apple silicon and Intel in one file)
+        if: matrix.name == 'macOS'
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+          lipo -create -output "${{ matrix.asset }}" \
+            target/aarch64-apple-darwin/release/umbra target/x86_64-apple-darwin/release/umbra
+          codesign --force --sign - "${{ matrix.asset }}"
+          lipo -info "${{ matrix.asset }}"
+
+      - name: Check the executable starts
+        shell: bash
+        run: |
+          chmod +x "${{ matrix.asset }}"
+          "./${{ matrix.asset }}" --version
+          "./${{ matrix.asset }}" --scene Clock --shot shot.png --size 640x360
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release create "${{ github.ref_name }}" dist/* \
+            --repo "${{ github.repository }}" \
+            --title "Umbra ${{ github.ref_name }}" \
+            --generate-notes
